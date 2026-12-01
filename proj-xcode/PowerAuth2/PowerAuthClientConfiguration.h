@@ -25,7 +25,8 @@
  The method is called when an underlying NSURLSession first establishes a connection to a remote server that uses SSL or TLS,
  to allow your app to verify the server’s certificate chain. The challenge parameter is already tested for `NSURLAuthenticationMethodServerTrust`.
  
- The implementation must call `completionHandler` with an appropriate result of the verification.
+ The method is invoked on a background concurrent queue and may be called concurrently if the strategy is shared across requests or SDK instances.
+ The implementation must be thread-safe and must call `completionHandler` (synchronously or asynchronously) with an appropriate result of the verification.
  */
 - (void) validateSslForSession:(nonnull NSURLSession *)session
                      challenge:(nonnull NSURLAuthenticationChallenge *)challenge

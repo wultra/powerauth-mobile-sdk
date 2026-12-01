@@ -249,6 +249,8 @@
 		BF667ECD2835A0B2006E97F8 /* PA2AsyncOperationTests.m in Sources */ = {isa = PBXBuildFile; fileRef = BF667EC42835A0B2006E97F8 /* PA2AsyncOperationTests.m */; };
 		BF667ECE2835A0B2006E97F8 /* PowerAuthCustomHeaderRequestInterceptorTests.m in Sources */ = {isa = PBXBuildFile; fileRef = BF667EC52835A0B2006E97F8 /* PowerAuthCustomHeaderRequestInterceptorTests.m */; };
 		BF667ECF2835A0B2006E97F8 /* PowerAuthCustomHeaderRequestInterceptorTests.m in Sources */ = {isa = PBXBuildFile; fileRef = BF667EC52835A0B2006E97F8 /* PowerAuthCustomHeaderRequestInterceptorTests.m */; };
+		BF9650022F00000100965001 /* PA2CoreHttpClientSslValidationTests.m in Sources */ = {isa = PBXBuildFile; fileRef = BF9650012F00000100965001 /* PA2CoreHttpClientSslValidationTests.m */; };
+		BF9650032F00000100965001 /* PA2CoreHttpClientSslValidationTests.m in Sources */ = {isa = PBXBuildFile; fileRef = BF9650012F00000100965001 /* PA2CoreHttpClientSslValidationTests.m */; };
 		BF667ED02835A0B2006E97F8 /* PowerAuthBasicHttpAuthenticationRequestInterceptorTests.m in Sources */ = {isa = PBXBuildFile; fileRef = BF667EC62835A0B2006E97F8 /* PowerAuthBasicHttpAuthenticationRequestInterceptorTests.m */; };
 		BF667ED12835A0B2006E97F8 /* PowerAuthBasicHttpAuthenticationRequestInterceptorTests.m in Sources */ = {isa = PBXBuildFile; fileRef = BF667EC62835A0B2006E97F8 /* PowerAuthBasicHttpAuthenticationRequestInterceptorTests.m */; };
 		BF6B39EB27F312D100BDF579 /* PA2SharedMemory.h in Headers */ = {isa = PBXBuildFile; fileRef = BF6B39E927F312D100BDF579 /* PA2SharedMemory.h */; };
@@ -669,6 +671,7 @@
 		BF667EC32835A0B2006E97F8 /* PowerAuthActivationTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PowerAuthActivationTests.m; sourceTree = "<group>"; };
 		BF667EC42835A0B2006E97F8 /* PA2AsyncOperationTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PA2AsyncOperationTests.m; sourceTree = "<group>"; };
 		BF667EC52835A0B2006E97F8 /* PowerAuthCustomHeaderRequestInterceptorTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PowerAuthCustomHeaderRequestInterceptorTests.m; sourceTree = "<group>"; };
+		BF9650012F00000100965001 /* PA2CoreHttpClientSslValidationTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PA2CoreHttpClientSslValidationTests.m; sourceTree = "<group>"; };
 		BF667EC62835A0B2006E97F8 /* PowerAuthBasicHttpAuthenticationRequestInterceptorTests.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PowerAuthBasicHttpAuthenticationRequestInterceptorTests.m; sourceTree = "<group>"; };
 		BF667EC72835A0B2006E97F8 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BF6B39E927F312D100BDF579 /* PA2SharedMemory.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PA2SharedMemory.h; sourceTree = "<group>"; };
@@ -1173,6 +1176,7 @@
 				BF667EC32835A0B2006E97F8 /* PowerAuthActivationTests.m */,
 				BF5B1BB92FACA96300A035FC /* PowerAuthPasswordTests.m */,
 				BF667EC52835A0B2006E97F8 /* PowerAuthCustomHeaderRequestInterceptorTests.m */,
+				BF9650012F00000100965001 /* PA2CoreHttpClientSslValidationTests.m */,
 				BF667EC62835A0B2006E97F8 /* PowerAuthBasicHttpAuthenticationRequestInterceptorTests.m */,
 				BF215F01287D8C9300EC3F3E /* PowerAuthAuthenticationTests.m */,
 				BF112EC32F3B528300D578F0 /* PowerAuthConfigurationTests.m */,
@@ -1904,6 +1908,7 @@
 				BF667ECA2835A0B2006E97F8 /* PowerAuthActivationTests.m in Sources */,
 				BF667ECC2835A0B2006E97F8 /* PA2AsyncOperationTests.m in Sources */,
 				BF667ECE2835A0B2006E97F8 /* PowerAuthCustomHeaderRequestInterceptorTests.m in Sources */,
+				BF9650022F00000100965001 /* PA2CoreHttpClientSslValidationTests.m in Sources */,
 				BF5B1AD82FA3726E00A035FC /* AsyncHelper.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1993,6 +1998,7 @@
 				BF667ECB2835A0B2006E97F8 /* PowerAuthActivationTests.m in Sources */,
 				BF667ECD2835A0B2006E97F8 /* PA2AsyncOperationTests.m in Sources */,
 				BF667ECF2835A0B2006E97F8 /* PowerAuthCustomHeaderRequestInterceptorTests.m in Sources */,
+				BF9650032F00000100965001 /* PA2CoreHttpClientSslValidationTests.m in Sources */,
 				BF5B1AD92FA3726E00A035FC /* AsyncHelper.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

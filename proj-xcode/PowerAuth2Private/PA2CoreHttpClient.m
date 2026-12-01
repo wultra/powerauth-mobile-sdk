@@ -41,6 +41,44 @@
     #define _LogHttpResponse(coreRequest, response, data, error)
 #endif // DEBUG
 
+#pragma mark - Session Delegate
+
+/// Dedicated `NSURLSessionDelegate` forwarding server-trust challenges to the configured
+/// `PowerAuthClientSslValidationStrategy`. Kept separate from `PA2CoreHttpClient` to avoid
+/// a retain cycle between `NSURLSession` and the HTTP client.
+@interface PA2SslValidationSessionDelegate : NSObject <NSURLSessionDelegate>
+- (nonnull instancetype) initWithSslValidationStrategy:(nonnull id<PowerAuthClientSslValidationStrategy>)strategy;
+@end
+
+@implementation PA2SslValidationSessionDelegate
+{
+    id<PowerAuthClientSslValidationStrategy> _sslValidationStrategy;
+}
+
+- (nonnull instancetype) initWithSslValidationStrategy:(nonnull id<PowerAuthClientSslValidationStrategy>)strategy
+{
+    self = [super init];
+    if (self) {
+        _sslValidationStrategy = strategy;
+    }
+    return self;
+}
+
+- (void) URLSession:(NSURLSession *)session
+didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
+  completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential * _Nullable))completionHandler
+{
+    if ([challenge.protectionSpace.authenticationMethod isEqualToString:NSURLAuthenticationMethodServerTrust]) {
+        [_sslValidationStrategy validateSslForSession:session
+                                            challenge:challenge
+                                    completionHandler:completionHandler];
+    } else {
+        completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
+    }
+}
+
+@end
+
 #pragma mark - Client implementation
 
 /// Returns a shared, concurrent queue.
@@ -92,10 +130,13 @@ static NSOperationQueue * _GetSharedConcurrentQueue(void)
         sessionConfiguration.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
         sessionConfiguration.timeoutIntervalForRequest = configuration.defaultRequestTimeout;
         
-        // And finally, construct the session. We can use the shared concurrent queue for
-        // scheduling session's delegate messages.
+        // And finally, construct the session. Use a dedicated delegate only when a custom SSL
+        // validation strategy is configured to avoid a retain cycle between NSURLSession and self.
+        id<NSURLSessionDelegate> sessionDelegate = configuration.sslValidationStrategy
+            ? [[PA2SslValidationSessionDelegate alloc] initWithSslValidationStrategy:configuration.sslValidationStrategy]
+            : nil;
         _urlSession = [NSURLSession sessionWithConfiguration:sessionConfiguration
-                                                    delegate:self
+                                                    delegate:sessionDelegate
                                                delegateQueue:_GetSharedConcurrentQueue()];
     }
     return self;

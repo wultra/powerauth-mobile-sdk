@@ -17,6 +17,7 @@
 #import <XCTest/XCTest.h>
 #import <UIKit/UIApplication.h>
 #import <sys/param.h>
+#import <stdatomic.h>
 #import "PA2SharedLock.h"
 #import "PowerAuthErrorConstants.h"
 
@@ -317,13 +318,13 @@ static BOOL _Wait(dispatch_semaphore_t semaphore, NSTimeInterval seconds)
     PA2ForegroundSharedLock * lock = [self foregroundLock];
     for (int round = 0; round < 100; round++) {
         [self enterForeground];
-        __block volatile BOOL stop = NO;
+        __block atomic_bool stop = NO;
         dispatch_group_t group = dispatch_group_create();
         for (int thread = 0; thread < 2; thread++) {
             dispatch_group_async(group, dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
                 while (YES) {
                     [lock tryLock];
-                    if (stop) {
+                    if (atomic_load(&stop)) {
                         break;
                     }
                     [lock unlock];
@@ -334,7 +335,7 @@ static BOOL _Wait(dispatch_semaphore_t semaphore, NSTimeInterval seconds)
         }
         usleep(arc4random_uniform(2000));
         [self enterBackground];
-        stop = YES;
+        atomic_store(&stop, YES);
         dispatch_group_wait(group, DISPATCH_TIME_FOREVER);
         if (lock.isLocked || [self isLockFileOpened]) {
             XCTFail(@"The lock is kept in the background, round %d", round);

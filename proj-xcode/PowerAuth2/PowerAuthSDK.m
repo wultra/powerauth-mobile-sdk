@@ -1064,19 +1064,23 @@ static PowerAuthSDK * s_inst;
                                                              cancelOperation:(void(^)(void))cancelOperation
 {
     __weak id<PA2SessionInterface> sessionInterface = _sessionInterface;
+    // The task is kept by its pending operation. The observer doesn't keep it, so the task cancelled
+    // by the application is released together with the password.
+    __weak PowerAuthCoreTask * weakTask = task;
     NSNotificationCenter * center = [NSNotificationCenter defaultCenter];
     __block id observer = [center addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(NSNotification * note) {
+        PowerAuthCoreTask * task = weakTask;
         // The task is tested and cancelled in the session's task, so it cannot make progress in the meantime.
         // Once the upgrade is applied to the session, only its confirmation is left and that's safe to finish.
         __block BOOL cancelled = NO;
         [sessionInterface writeTaskWithSession:^id(PowerAuthCoreSession * session, NSError ** error) {
-            if (!task.isDone && session.protocolVersion == PowerAuthCoreProtocolVersion_V3) {
+            if (task && !task.isDone && session.protocolVersion == PowerAuthCoreProtocolVersion_V3) {
                 [task cancel];
                 cancelled = YES;
             }
             return nil;
         } error:nil];
-        if (cancelled || task.isDone) {
+        if (cancelled || !task || task.isDone) {
             // The task cancelled here, or by the application, doesn't call its completion.
             [center removeObserver:observer];
             observer = nil;

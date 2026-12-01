@@ -50,6 +50,18 @@ If your application is using a system numeric keyboard to enter the user's PIN t
 
 - Use `PowerAuthMutablePassword` that allows you to manipulate the content of the PIN 
 
+<!-- begin box warning -->
+A Swift `Character` can contain more than one Unicode scalar. For example, `👍🏾` consists of a thumbs-up scalar followed by a skin-tone modifier. `PowerAuthMutablePassword.addCharacter(_:)` takes one scalar value at a time, so if your keyboard accepts multi-scalar characters, append every scalar in order:
+
+```swift
+for scalar in character.unicodeScalars {
+    password.addCharacter(scalar.value)
+}
+```
+
+Note that `PowerAuthMutablePassword.length()` and `removeLastCharacter()` operate on individual scalars, so if you support multi-scalar characters and treat each as a single entry, track entry length and deletion separately. The pseudo-controller below assumes single-scalar characters (such as numeric PIN digits).
+<!-- end -->
+
 Here's the simple pseudo-controller example:
 
 ```swift

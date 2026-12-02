@@ -1,6 +1,13 @@
 # Changelog
 
 <!--------------------------------------------------->
+## 2.1.1 (TBA)
+
+### Apple
+
+- Fixed `PowerAuthClientConfiguration.sslValidationStrategy` not being applied to HTTP requests ([965](https://github.com/wultra/powerauth-mobile-sdk/issues/965)).
+
+<!--------------------------------------------------->
 ## 2.1.0 (November 2026)
 
 ### Both platforms

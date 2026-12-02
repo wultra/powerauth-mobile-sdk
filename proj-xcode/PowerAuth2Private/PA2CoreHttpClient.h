@@ -25,7 +25,7 @@
 
 /// Initializes client for given PowerAuthClientConfiguration configuration, completion queue,
 /// base url and the session interface.
-@interface PA2CoreHttpClient : NSObject<NSURLSessionDelegate>
+@interface PA2CoreHttpClient : NSObject
 
 - (nonnull instancetype) initWithConfiguration:(nonnull PowerAuthClientConfiguration*)configuration
                               sessionInterface:(nonnull id<PA2SessionInterface>)sessionInterface

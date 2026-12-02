@@ -25,8 +25,13 @@
 {
     // Allow any SSL certificate
     PowerAuthCriticalWarning(@"SSL validation is disabled. This code must not be present in production!");
-    NSURLCredential *credential = [NSURLCredential credentialForTrust:challenge.protectionSpace.serverTrust];
-    completionHandler(NSURLSessionAuthChallengeUseCredential, credential);
+    SecTrustRef serverTrust = challenge.protectionSpace.serverTrust;
+    if (serverTrust) {
+        NSURLCredential *credential = [NSURLCredential credentialForTrust:serverTrust];
+        completionHandler(NSURLSessionAuthChallengeUseCredential, credential);
+    } else {
+        completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
+    }
 }
 
 @end

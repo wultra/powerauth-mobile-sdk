@@ -184,7 +184,7 @@ Notable changes on iOS:
 - Added full support for Swift Package Manager. Please change your dependency to `https://github.com/wultra/powerauth-mobile-sdk`.
 - Added the `PowerAuthSecureData` object to enhance in-memory management of sensitive data.
 - Added `powerAuthRestApiErrorResponse` property to `NSError` to simplify access to the reason of the failure, received from the server.
-- CocoaPods integration now precompiles the whole `PowerAuth2` module during the install phase.
+- CocoaPods integration now precompiles the whole `PowerAuth2` module during the install phase. CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
 
 ### API changes
 

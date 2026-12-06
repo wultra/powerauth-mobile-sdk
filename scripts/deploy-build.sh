@@ -43,7 +43,6 @@ function USAGE
 
 ###############################################################################
 # Config
-PODSPEC="PowerAuth2.podspec"
 INFO_PLIST="proj-xcode/PowerAuth2/Info.plist"
 
 GRADLE_PROP="proj-android/PowerAuthLibrary/gradle.properties"
@@ -55,7 +54,6 @@ GIT_SKIP_TAGS=0
 GIT_ONLY_TAGS=0
 STANDARD_BRANCH=0
 SCRIPT_VERBOSE=
-POD_VERBOSE=
 
 # -----------------------------------------------------------------------------
 # Validate whether git branch is 'develop'
@@ -110,9 +108,6 @@ function PREPARE_VERSIONING_FILES
     else
         local VERSION_ANDROID=$VERSION
     fi
-    # PowerAuth2
-    LOG "----- Generating ${PODSPEC}..."
-    sed -e "s/%DEPLOY_VERSION%/$VERSION/g" "${TOP}/templates/${PODSPEC}" > "$SRC_ROOT/${PODSPEC}" 
     # Info.plist files
     LOG "----- Generating ${INFO_PLIST}..."
     sed -e "s/%DEPLOY_VERSION%/$VERSION/g" "${TOP}/templates/PA2-Info.plist" > "$SRC_ROOT/${INFO_PLIST}"
@@ -166,7 +161,7 @@ function PUSH_VERSIONING_FILES
 # -----------------------------------------------------------------------------
 function VALIDATE_BEFORE_PUBLISH
 {
-    "${TOP}/test-build.sh" $SCRIPT_VERBOSE lint android
+    "${TOP}/test-build.sh" $SCRIPT_VERBOSE script android
 }
 
 # -----------------------------------------------------------------------------
@@ -193,36 +188,11 @@ function DEPLOY_BUILD
     if [ x$VERSION_PRE_RELEASE == x0 ]; then
         LOG ""
         LOG_LINE
-        LOG "    While Apple platform is being published, you can go to"
+        LOG "    Go to"
         LOG ""
         LOG " --> https://central.sonatype.com/publishing/deployments <--"
         LOG ""
         LOG "     and switch Android build to the production manually."
-        LOG_LINE
-    fi
-
-    # Publish Apple platform
-
-    if [ x$VERSION_PRE_RELEASE == x0 ]; then
-        LOG ""
-        LOG_LINE
-        LOG "Going to publish ${PODSPEC} to CocoaPods. In case of failure"
-        LOG "then please try to run the publishing manually: "
-        LOG ""
-        LOG "   pod trunk push ${PODSPEC}"
-        LOG ""
-        LOG_LINE
-
-        LOG "----- Publishing ${PODSPEC} to CocoaPods..."
-        pod $POD_VERBOSE trunk push ${PODSPEC}
-    else
-        LOG ""
-        LOG_LINE
-        LOG "Pre-release version doesn't need to be published to CocoaPods."
-        LOG "If you still want to publish this version, then run:"
-        LOG ""
-        LOG "   pod trunk push ${PODSPEC}"
-        LOG ""
         LOG_LINE
     fi
     ####
@@ -242,7 +212,6 @@ do
         -v*)
             SET_VERBOSE_LEVEL_FROM_SWITCH $opt
             SCRIPT_VERBOSE=$opt
-            POD_VERBOSE=$VERBOSE_VARIANT3
             ;;
         --any-branch)
             GIT_VALIDATE_DEVELOPMENT_BRANCH=0

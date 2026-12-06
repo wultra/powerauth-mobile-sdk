@@ -3,7 +3,7 @@
 # PowerAuth2 build for Apple platforms
 #
 # The main purpose of this script is build and prepare PowerAuth xcframeworks for
-# library distribution. Typically, this script is used for CocoaPods integration.
+# library distribution.
 # 
 # The result of the build process is:
 #    PowerAuth2.xcframework:

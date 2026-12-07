@@ -40,6 +40,7 @@
 
 /**
  Creates an instance of `PowerAuthActivation` with an identity attributes for the custom activation purposes.
+ Empty identity attributes are only supported for protocol V4; for V3 activations they are rejected in `PowerAuthSDK.createActivation`.
   
  @param identityAttributes Custom activation parameters that are used to prove identity of a user.
  @param error Error reference in case some error occurs.
@@ -85,6 +86,7 @@
 
 /**
  Creates an instance of `PowerAuthActivation` with an identity attributes for the custom activation purposes.
+ Empty identity attributes are only supported for protocol V4; for V3 activations they are rejected in `PowerAuthSDK.createActivation`.
  
  The activation's `name` parameter is optional, but recommended to set. You can use the value obtained from
  `UIDevice.current.name` or let the user set the name. The name of activation will be associated with

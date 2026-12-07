@@ -27,8 +27,17 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.lang.reflect.Field;
+import java.util.Collections;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
+import io.getlime.security.powerauth.exception.PowerAuthErrorCodes;
+import io.getlime.security.powerauth.exception.PowerAuthErrorException;
+import io.getlime.security.powerauth.networking.interfaces.ICancelable;
+import io.getlime.security.powerauth.networking.response.CreateActivationResult;
+import io.getlime.security.powerauth.networking.response.ICreateActivationListener;
 import io.getlime.security.powerauth.sdk.impl.CoreHttpClient;
 import io.getlime.security.powerauth.system.PowerAuthSystem;
 
@@ -308,6 +317,55 @@ public class PowerAuthSDKBuilderTest {
                     .build(androidContext);
             assertEquals(algorithm, powerAuthSDK.getCurrentAlgorithm());
         }
+    }
+
+    @Test
+    public void testCustomActivationEmptyIdentityAttributesOnlyForV4() throws Exception {
+        PowerAuthActivation emptyActivation = PowerAuthActivation.Builder.customActivation(Collections.emptyMap())
+                .build();
+
+        // V3 should reject empty identityAttributes
+        PowerAuthConfiguration configV3 = buildConfigurationFor(PowerAuthAlgorithm.LEGACY_P256);
+        PowerAuthSDK sdkV3 = new PowerAuthSDK.Builder(configV3).build(androidContext);
+        sdkV3.removeActivationLocal(androidContext);
+
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Throwable> errorRef = new AtomicReference<>();
+        ICancelable taskV3 = sdkV3.createActivation(emptyActivation, new ICreateActivationListener() {
+            @Override
+            public void onActivationCreateSucceed(@androidx.annotation.NonNull CreateActivationResult result) {
+                latch.countDown();
+            }
+
+            @Override
+            public void onActivationCreateFailed(@androidx.annotation.NonNull Throwable t) {
+                errorRef.set(t);
+                latch.countDown();
+            }
+        });
+        assertNull(taskV3);
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        assertTrue(errorRef.get() instanceof PowerAuthErrorException);
+        assertEquals(PowerAuthErrorCodes.INVALID_ACTIVATION_DATA,
+                ((PowerAuthErrorException) errorRef.get()).getPowerAuthErrorCode());
+
+        // V4 should accept empty identityAttributes
+        PowerAuthConfiguration configV4 = buildConfigurationFor(PowerAuthAlgorithm.EC_P384_ML_L3);
+        PowerAuthSDK sdkV4 = new PowerAuthSDK.Builder(configV4).build(androidContext);
+        sdkV4.removeActivationLocal(androidContext);
+
+        ICancelable taskV4 = sdkV4.createActivation(emptyActivation, new ICreateActivationListener() {
+            @Override
+            public void onActivationCreateSucceed(@androidx.annotation.NonNull CreateActivationResult result) {
+            }
+
+            @Override
+            public void onActivationCreateFailed(@androidx.annotation.NonNull Throwable t) {
+            }
+        });
+        assertNotNull(taskV4);
+        taskV4.cancel();
+        sdkV4.removeActivationLocal(androidContext);
     }
 
     // Helper methods

@@ -5,7 +5,7 @@
 
 ### Both platforms
 
-- Allow empty `identityAttributes` in custom activation ([976](https://github.com/wultra/powerauth-mobile-sdk/issues/976)).
+- Allow empty `identityAttributes` in custom activation for protocol V4 ([976](https://github.com/wultra/powerauth-mobile-sdk/issues/976)).
 
 ### Apple
 

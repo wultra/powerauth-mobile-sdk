@@ -96,7 +96,7 @@ let credentials = [
 
 // Create an activation object with the given credentials.
 guard let activation = try? PowerAuthActivation(identityAttributes: credentials, name: deviceName) else {
-    // Activation credentials are empty
+    // Invalid activation data
 }
 
 // Create a new activation with just created activation object

@@ -21,9 +21,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+import io.getlime.security.powerauth.exception.PowerAuthErrorCodes;
 import io.getlime.security.powerauth.exception.PowerAuthErrorException;
 
 import static org.junit.Assert.*;
@@ -272,5 +274,39 @@ public class PowerAuthActivationBuilderTest {
         PowerAuthActivation activation = PowerAuthActivation.Builder.customActivation(identityAttributes, "CustomActivation")
                 .setAdditionalActivationOtp("1234")
                 .build();
+    }
+
+    @Test
+    public void createCustomActivationWithEmptyIdentityAttributes() throws Exception {
+        PowerAuthActivation activation1 = PowerAuthActivation.Builder.customActivation(Collections.emptyMap())
+                .build();
+
+        assertNotNull(activation1);
+        assertEquals(PowerAuthActivation.TYPE_CUSTOM, activation1.activationType);
+        assertNull(activation1.activationCode);
+        assertNotNull(activation1.identityAttributes);
+        assertTrue(activation1.identityAttributes.isEmpty());
+        assertNull(activation1.activationName);
+
+        PowerAuthActivation activation2 = PowerAuthActivation.Builder.customActivation(Collections.emptyMap(), "CustomActivation")
+                .build();
+
+        assertNotNull(activation2);
+        assertEquals(PowerAuthActivation.TYPE_CUSTOM, activation2.activationType);
+        assertNull(activation2.activationCode);
+        assertNotNull(activation2.identityAttributes);
+        assertTrue(activation2.identityAttributes.isEmpty());
+        assertEquals("CustomActivation", activation2.activationName);
+    }
+
+    @Test
+    public void createCustomActivationWithNullIdentityAttributes() {
+        try {
+            //noinspection ConstantConditions
+            PowerAuthActivation.Builder.customActivation(null);
+            fail("Expected PowerAuthErrorException");
+        } catch (PowerAuthErrorException e) {
+            assertEquals(PowerAuthErrorCodes.INVALID_ACTIVATION_DATA, e.getPowerAuthErrorCode());
+        }
     }
 }

@@ -3,6 +3,10 @@
 <!--------------------------------------------------->
 ## 2.1.1 (TBA)
 
+### Both platforms
+
+- Allow empty `identityAttributes` in custom activation ([976](https://github.com/wultra/powerauth-mobile-sdk/issues/976)).
+
 ### Apple
 
 - Fixed `PowerAuthClientConfiguration.sslValidationStrategy` not being applied to HTTP requests ([965](https://github.com/wultra/powerauth-mobile-sdk/issues/965)).

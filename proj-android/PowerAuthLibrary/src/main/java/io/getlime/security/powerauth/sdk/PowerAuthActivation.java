@@ -144,7 +144,7 @@ public class PowerAuthActivation {
          *
          * @param identityAttributes Custom activation parameters that are used to prove identity of a user.
          * @return {@link Builder} instance.
-         * @throws PowerAuthErrorException In case that identity attributes map is empty.
+         * @throws PowerAuthErrorException In case that identity attributes map is {@code null}.
          */
         public static @NonNull Builder customActivation(@NonNull Map<String, String> identityAttributes) throws PowerAuthErrorException {
             return customActivation(identityAttributes, null);
@@ -186,11 +186,11 @@ public class PowerAuthActivation {
          * @param identityAttributes Custom activation parameters that are used to prove identity of a user.
          * @param activationName Activation name to be used for the activation.
          * @return {@link Builder} instance.
-         * @throws PowerAuthErrorException In case that identity attributes map is empty.
+         * @throws PowerAuthErrorException In case that identity attributes map is {@code null}.
          */
         public static @NonNull Builder customActivation(@NonNull Map<String, String> identityAttributes, @Nullable String activationName) throws PowerAuthErrorException {
-            if (identityAttributes.isEmpty()) {
-                throw new PowerAuthErrorException(PowerAuthErrorCodes.INVALID_ACTIVATION_DATA, "Empty identity attributes");
+            if (identityAttributes == null) {
+                throw new PowerAuthErrorException(PowerAuthErrorCodes.INVALID_ACTIVATION_DATA, "Missing identity attributes");
             }
             return new Builder(TYPE_CUSTOM, identityAttributes, activationName, null);
         }

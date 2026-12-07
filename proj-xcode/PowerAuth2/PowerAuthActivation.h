@@ -43,7 +43,7 @@
   
  @param identityAttributes Custom activation parameters that are used to prove identity of a user.
  @param error Error reference in case some error occurs.
- @return New instance of `PowerAuthActivation` or `nil` in case that identity attributes are empty.
+ @return New instance of `PowerAuthActivation` or `nil` in case that identity attributes are `nil`.
  */
 + (nullable instancetype) activationWithIdentityAttributes:(nonnull NSDictionary<NSString*,NSString*>*)identityAttributes
                                                      error:(NSError * _Nullable * _Nullable)error;
@@ -93,7 +93,7 @@
  @param identityAttributes Custom activation parameters that are used to prove identity of a user.
  @param name Activation name to be used for the activation.
  @param error Error reference in case some error occurs.
- @return New instance of `PowerAuthActivation` or `nil` in case that identity attributes are empty.
+ @return New instance of `PowerAuthActivation` or `nil` in case that identity attributes are `nil`.
  */
 + (nullable instancetype) activationWithIdentityAttributes:(nonnull NSDictionary<NSString*,NSString*>*)identityAttributes
                                                       name:(nullable NSString*)name

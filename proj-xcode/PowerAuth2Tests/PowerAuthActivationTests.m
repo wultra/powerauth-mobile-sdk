@@ -152,14 +152,35 @@ The `PowerAuthActivationTests` test class validates `PowerAuthActivation` object
     XCTAssertNil(act2.activationCode);
     XCTAssertEqualObjects(@"Elvis", act2.name);
     XCTAssertTrue([act2 validate:nil]);
+
+    PowerAuthActivation * act3 = [PowerAuthActivation activationWithIdentityAttributes:@{} error:&error];
+    XCTAssertNotNil(act3);
+    XCTAssertNil(error);
+    XCTAssertEqualObjects(@"CUSTOM", act3.activationType);
+    XCTAssertEqualObjects(@{}, act3.identityAttributes);
+    XCTAssertNil(act3.activationCode);
+    XCTAssertNil(act3.name);
+    XCTAssertTrue([act3 validate:nil]);
+
+    PowerAuthActivation * act4 = [PowerAuthActivation activationWithIdentityAttributes:@{} name:@"Elvis" error:&error];
+    XCTAssertNotNil(act4);
+    XCTAssertNil(error);
+    XCTAssertEqualObjects(@"CUSTOM", act4.activationType);
+    XCTAssertEqualObjects(@{}, act4.identityAttributes);
+    XCTAssertNil(act4.activationCode);
+    XCTAssertEqualObjects(@"Elvis", act4.name);
+    XCTAssertTrue([act4 validate:nil]);
 }
 
 - (void) testCustomActivationInvalid
 {
     NSError * error = nil;
-    PowerAuthActivation * act1 = [PowerAuthActivation activationWithIdentityAttributes:@{} name:nil error:&error];
+    NSDictionary<NSString*, NSString*> * nilAttributes = nil;
+    PowerAuthActivation * act1 = [PowerAuthActivation activationWithIdentityAttributes:nilAttributes name:nil error:&error];
     XCTAssertNil(act1);
     XCTAssertNotNil(error);
+    XCTAssertTrue([PowerAuthErrorDomain isEqualToString:error.domain]);
+    XCTAssertEqual(PowerAuthErrorCode_InvalidActivationData, error.code);
     error = nil;
     PowerAuthActivation * act2 = [[PowerAuthActivation activationWithIdentityAttributes:@{ @"username" : @"elvis", @"password" : @"lives" } name:nil error:&error] withAdditionalActivationOtp:@"1234"];
     XCTAssertNotNil(act2);

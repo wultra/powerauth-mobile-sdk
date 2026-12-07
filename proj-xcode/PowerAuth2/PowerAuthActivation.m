@@ -89,9 +89,9 @@
                                              name:(NSString*)name
                                             error:(NSError**)error
 {
-    if (!identityAttributes || identityAttributes.count == 0) {
+    if (!identityAttributes) {
         if (error) {
-            *error = PA2MakeError(PowerAuthErrorCode_InvalidActivationData, @"Empty identity attributes");
+            *error = PA2MakeError(PowerAuthErrorCode_InvalidActivationData, @"Missing identity attributes");
         }
         return nil;
     }

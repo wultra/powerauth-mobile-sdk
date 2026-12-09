@@ -152,14 +152,35 @@ The `PowerAuthActivationTests` test class validates `PowerAuthActivation` object
     XCTAssertNil(act2.activationCode);
     XCTAssertEqualObjects(@"Elvis", act2.name);
     XCTAssertTrue([act2 validate:nil]);
+
+    PowerAuthActivation * act3 = [PowerAuthActivation activationWithIdentityAttributes:@{} error:&error];
+    XCTAssertNotNil(act3);
+    XCTAssertNil(error);
+    XCTAssertEqualObjects(@"CUSTOM", act3.activationType);
+    XCTAssertEqualObjects(@{}, act3.identityAttributes);
+    XCTAssertNil(act3.activationCode);
+    XCTAssertNil(act3.name);
+    XCTAssertTrue([act3 validate:nil]);
+
+    PowerAuthActivation * act4 = [PowerAuthActivation activationWithIdentityAttributes:@{} name:@"Elvis" error:&error];
+    XCTAssertNotNil(act4);
+    XCTAssertNil(error);
+    XCTAssertEqualObjects(@"CUSTOM", act4.activationType);
+    XCTAssertEqualObjects(@{}, act4.identityAttributes);
+    XCTAssertNil(act4.activationCode);
+    XCTAssertEqualObjects(@"Elvis", act4.name);
+    XCTAssertTrue([act4 validate:nil]);
 }
 
 - (void) testCustomActivationInvalid
 {
     NSError * error = nil;
-    PowerAuthActivation * act1 = [PowerAuthActivation activationWithIdentityAttributes:@{} name:nil error:&error];
+    NSDictionary<NSString*, NSString*> * nilAttributes = nil;
+    PowerAuthActivation * act1 = [PowerAuthActivation activationWithIdentityAttributes:nilAttributes name:nil error:&error];
     XCTAssertNil(act1);
     XCTAssertNotNil(error);
+    XCTAssertTrue([PowerAuthErrorDomain isEqualToString:error.domain]);
+    XCTAssertEqual(PowerAuthErrorCode_InvalidActivationData, error.code);
     error = nil;
     PowerAuthActivation * act2 = [[PowerAuthActivation activationWithIdentityAttributes:@{ @"username" : @"elvis", @"password" : @"lives" } name:nil error:&error] withAdditionalActivationOtp:@"1234"];
     XCTAssertNotNil(act2);
@@ -208,6 +229,62 @@ The `PowerAuthActivationTests` test class validates `PowerAuthActivation` object
     XCTAssertEqualObjects(expectedExtras, act3.extras);
     XCTAssertEqualObjects(expectedCustomAttrs, act3.customAttributes);
     XCTAssertTrue([act3 validate:nil]);
+}
+
+#pragma mark - Empty identity attributes protocol version check
+
+- (void) testCustomActivationEmptyIdentityAttributesOnlyForV4
+{
+    // SDK config with LEGACY_P256 + EC_P384 master server public keys (valid for both V3 and V4 EC_P384)
+    NSString * goodSdkConfig =
+        @"ARDDj6EB6iAUtNmNxKM/BsbaEEs5bP+yVmyjfhQDoox3LDwCAUEEQQ7CWNKAi0EgCfOvd/srfqz4"
+        @"oqhTMLwsT4r7sPLRfqICRw9cCMs/Uoo/F2rIz+KKEcBxbnH9bMk8Ju3K1wmjbAJhBCkhOMEqwc7S"
+        @"Zu1TmIt8iKf8tnU+ERNynIa8tZliWwyWgirOngqprNEDKig0Ch3D0HWqeIaKsLNiDS3mrJCiZFBd"
+        @"nRQf3t4qGazxNcW7cPq6ye0OGHPGHh0/Ph9FH6Lrmw==";
+
+    NSError * error = nil;
+    PowerAuthActivation * emptyActivation = [PowerAuthActivation activationWithIdentityAttributes:@{} error:&error];
+    XCTAssertNotNil(emptyActivation);
+    XCTAssertNil(error);
+
+    // V3 should reject empty identityAttributes
+    PowerAuthConfiguration * configV3 = [[PowerAuthConfiguration alloc] initWithInstanceId:@"com.wultra.test.emptyIdentity.v3"
+                                                                           baseEndpointUrl:@"http://127.0.0.1:1"
+                                                                             configuration:goodSdkConfig];
+    configV3.algorithm = PowerAuthAlgorithm_LEGACY_P256;
+    PowerAuthSDK * sdkV3 = [[PowerAuthSDK alloc] initWithConfiguration:configV3 error:&error];
+    XCTAssertNotNil(sdkV3);
+    XCTAssertNil(error);
+    [sdkV3 removeActivationLocal];
+
+    __block NSError * v3Error = nil;
+    __block PowerAuthActivationResult * v3Result = nil;
+    id<PowerAuthOperationTask> taskV3 = [sdkV3 createActivation:emptyActivation callback:^(PowerAuthActivationResult * result, NSError * err) {
+        v3Result = result;
+        v3Error = err;
+    }];
+    XCTAssertNil(taskV3);
+    XCTAssertNil(v3Result);
+    XCTAssertNotNil(v3Error);
+    XCTAssertTrue([PowerAuthErrorDomain isEqualToString:v3Error.domain]);
+    XCTAssertEqual(PowerAuthErrorCode_InvalidActivationData, v3Error.code);
+    XCTAssertFalse(sdkV3.hasPendingActivation);
+
+    // V4 should accept empty identityAttributes
+    PowerAuthConfiguration * configV4 = [[PowerAuthConfiguration alloc] initWithInstanceId:@"com.wultra.test.emptyIdentity.v4"
+                                                                           baseEndpointUrl:@"http://127.0.0.1:1"
+                                                                             configuration:goodSdkConfig];
+    configV4.algorithm = PowerAuthAlgorithm_EC_P384;
+    PowerAuthSDK * sdkV4 = [[PowerAuthSDK alloc] initWithConfiguration:configV4 error:&error];
+    XCTAssertNotNil(sdkV4);
+    XCTAssertNil(error);
+    [sdkV4 removeActivationLocal];
+
+    id<PowerAuthOperationTask> taskV4 = [sdkV4 createActivation:emptyActivation callback:^(PowerAuthActivationResult * result, NSError * err) {
+    }];
+    XCTAssertNotNil(taskV4);
+    [taskV4 cancel];
+    [sdkV4 removeActivationLocal];
 }
 
 @end

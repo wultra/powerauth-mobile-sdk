@@ -40,10 +40,11 @@
 
 /**
  Creates an instance of `PowerAuthActivation` with an identity attributes for the custom activation purposes.
+ Empty identity attributes are only supported for protocol V4; for V3 activations they are rejected in `PowerAuthSDK.createActivation`.
   
  @param identityAttributes Custom activation parameters that are used to prove identity of a user.
  @param error Error reference in case some error occurs.
- @return New instance of `PowerAuthActivation` or `nil` in case that identity attributes are empty.
+ @return New instance of `PowerAuthActivation` or `nil` in case that identity attributes are `nil`.
  */
 + (nullable instancetype) activationWithIdentityAttributes:(nonnull NSDictionary<NSString*,NSString*>*)identityAttributes
                                                      error:(NSError * _Nullable * _Nullable)error;
@@ -85,6 +86,7 @@
 
 /**
  Creates an instance of `PowerAuthActivation` with an identity attributes for the custom activation purposes.
+ Empty identity attributes are only supported for protocol V4; for V3 activations they are rejected in `PowerAuthSDK.createActivation`.
  
  The activation's `name` parameter is optional, but recommended to set. You can use the value obtained from
  `UIDevice.current.name` or let the user set the name. The name of activation will be associated with
@@ -93,7 +95,7 @@
  @param identityAttributes Custom activation parameters that are used to prove identity of a user.
  @param name Activation name to be used for the activation.
  @param error Error reference in case some error occurs.
- @return New instance of `PowerAuthActivation` or `nil` in case that identity attributes are empty.
+ @return New instance of `PowerAuthActivation` or `nil` in case that identity attributes are `nil`.
  */
 + (nullable instancetype) activationWithIdentityAttributes:(nonnull NSDictionary<NSString*,NSString*>*)identityAttributes
                                                       name:(nullable NSString*)name

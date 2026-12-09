@@ -117,7 +117,7 @@ val activation: PowerAuthActivation
 try {
     activation = PowerAuthActivation.Builder.customActivation(credentials, deviceName).build()
 } catch (e: PowerAuthErrorException) {
-    // Credentials dictionary is empty
+    // Invalid activation data
 }
 
 // Create a new activation with the given activation object

@@ -6,6 +6,7 @@
 ### Apple
 
 - Fixed `PowerAuthClientConfiguration.sslValidationStrategy` not being applied to HTTP requests ([965](https://github.com/wultra/powerauth-mobile-sdk/issues/965)).
+- Removed CocoaPods integration. Use Swift Package Manager to integrate the SDK ([971](https://github.com/wultra/powerauth-mobile-sdk/issues/971)).
 
 <!--------------------------------------------------->
 ## 2.1.0 (November 2026)

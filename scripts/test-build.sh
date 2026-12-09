@@ -22,7 +22,6 @@ function USAGE
     echo ""
     echo "build-method is:"
     echo ""
-    echo "  lint                Use 'pod lib lint' to test iOS targets."
     echo "  script              Use custom scripts for iOS targets."
     echo "  android             Test android build only."
     echo "  all                 Run all methods to test the build."
@@ -36,10 +35,8 @@ function USAGE
     exit $1
 }
 
-POD_VERBOSE=
 SCRIPT_VERBOSE=
 
-DO_LINT=0
 DO_SCRIPT=0
 DO_ANDROID=0
 
@@ -56,13 +53,9 @@ do
         -v*)
             SET_VERBOSE_LEVEL_FROM_SWITCH $opt
             SCRIPT_VERBOSE=$VERBOSE_FOR_SCRIPT
-            POD_VERBOSE=$VERBOSE_VARIANT3
             ;;
         script)
             DO_SCRIPT=1
-            ;;
-        lint)
-            DO_LINT=1
             ;;
         core)
             FAILURE "'core' test target is no longer available"
@@ -72,7 +65,6 @@ do
             ;;
         all)
             DO_SCRIPT=1
-            DO_LINT=1
             DO_ANDROID=1
             ;;
         *)
@@ -82,9 +74,7 @@ do
     shift
 done
 
-[[ x$DO_LINT$DO_SCRIPT$DO_ANDROID == x000 ]] && FAILURE "Please specify buld mode: lint, script, android or all."
-
-[[ x$DO_LINT == x1 ]] && REQUIRE_COMMAND pod
+[[ x$DO_SCRIPT$DO_ANDROID == x00 ]] && FAILURE "Please specify build mode: script, android or all."
 
 # -----------------------------------------------------------------------------
 # Run builds....
@@ -103,13 +93,6 @@ if [ x$DO_SCRIPT == x1 ]; then
     LOG "Validating build for Apple platforms (script mode)..."
     LOG_LINE
     "${TOP}/ios-build-sdk.sh" $SCRIPT_VERBOSE buildSdk
-fi
-
-if [ x$DO_LINT == x1 ]; then
-    LOG_LINE -a
-    LOG "Validating build for Apple platforms (lint mode)..."
-    LOG_LINE
-    pod $POD_VERBOSE lib lint PowerAuth2.podspec
 fi
 
 if [ x$DO_ANDROID == x1 ]; then

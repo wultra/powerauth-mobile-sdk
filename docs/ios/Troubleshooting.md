@@ -3,13 +3,11 @@
 <!-- SIDEBAR _Sidebar.md -->
 <!-- BREADCRUMB iOS href=../PowerAuth-SDK-for-iOS -->
 
-## tvOS support in CocoaPods
+## CocoaPods
 
-The tvOS SDK is not required by default since the SDK version 1.7.7. If your build or development machine doesn't have tvOS SDK installed, then the `PowerAuth2` module is precompiled with no tvOS platform included in the final xcframework. Since CocoaPods keep various build artifacts in its cache, then this might be problematic in case you'll add support for tvOS later, during the development. To fix such possible issues, please remove the `PowerAuth2` pod from the cache:
-
-```sh
-pod cache clean 'PowerAuth2' --all
-```
+<!-- begin box warning -->
+CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
+<!-- end -->
 
 ## Length of application group
 

@@ -598,6 +598,11 @@ public class PowerAuthSDK {
      * @return {@link ICancelable} object associated with the running HTTP request.
      */
     public @Nullable ICancelable createActivation(@NonNull final PowerAuthActivation activation, @NonNull final ICreateActivationListener listener) {
+        if (activation.identityAttributes.isEmpty() && mSession.getProtocolVersion() != CoreProtocolVersion.V4) {
+            dispatchCallback(() -> listener.onActivationCreateFailed(
+                    new PowerAuthErrorException(PowerAuthErrorCodes.INVALID_ACTIVATION_DATA, "Empty identity attributes")));
+            return null;
+        }
         try {
             // Prepare both layers of activation data
             Map<String, Object> L1Data = new HashMap<>(3);

@@ -726,6 +726,10 @@ static PowerAuthSDK * s_inst;
         
     // Start an activation
     PowerAuthCoreRequest * request = [_sessionInterface writeTaskWithSession:^PowerAuthCoreRequest*(PowerAuthCoreSession * session, NSError ** error) {
+        if (activation.identityAttributes.count == 0 && session.protocolVersion != PowerAuthCoreProtocolVersion_V4) {
+            PA2SetError(error, PowerAuthErrorCode_InvalidActivationData, @"Empty identity attributes");
+            return nil;
+        }
         // Notify other applications about pending activation
         if (![_sessionInterface startExternalPendingOperation:PowerAuthExternalPendingOperationType_Activation error:error]) {
             return nil;

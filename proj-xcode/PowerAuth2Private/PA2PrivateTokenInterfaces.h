@@ -66,7 +66,7 @@
 
 /**
  The category provides a private interface for PowerAuthToken object.
- The header is not available in public library builds (e.g. for CocoaPods)
+ The header is not available in public library builds.
  */
 @interface PowerAuthToken (Private)
 

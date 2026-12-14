@@ -3,7 +3,7 @@
 <!-- SIDEBAR _Sidebar.md -->
 <!-- BREADCRUMB iOS href=../PowerAuth-SDK-for-iOS -->
 
-This chapter describes how to get PowerAuth SDK for iOS and tvOS up and running in your app. In the current version, you can choose between Swift Package Manager and CocoaPods library integration.
+This chapter describes how to get PowerAuth SDK for iOS and tvOS up and running in your app. In the current version, the SDK is distributed via Swift Package Manager.
 
 ## Supported Platforms
 
@@ -52,28 +52,8 @@ let package = Package(
 ## CocoaPods
 
 <!-- begin box warning -->
-Be aware that CocoaPods will no longer accept updates [by the end of 2026](https://blog.cocoapods.org/CocoaPods-Specs-Repo/). You should migrate your project to Swift Package Manager.
+CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
 <!-- end -->
-
-[CocoaPods](http://cocoapods.org) is a dependency manager for Cocoa projects. You can install it with the following command:
-```bash
-$ gem install cocoapods
-```
-
-To integrate the PowerAuth library into your Xcode project using CocoaPods, specify it in your `Podfile`:
-
-```ruby
-platform :ios, '15.0'
-target '<Your Target App>' do
-  pod 'PowerAuth2'
-end
-```
-
-Then, run the following command:
-
-```bash
-$ pod install
-```
 
 ## Read Next
 

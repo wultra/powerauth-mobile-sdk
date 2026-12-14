@@ -3,7 +3,7 @@
 <!-- SIDEBAR _Sidebar.md -->
 <!-- BREADCRUMB watchOS href=../PowerAuth-SDK-for-watchOS -->
 
-This chapter describes how to get PowerAuth SDK for watchOS up and running in your app. In the current version, you can choose between Swift Package Manager and CocoaPods library integration.
+This chapter describes how to get PowerAuth SDK for watchOS up and running in your app. In the current version, the SDK is distributed via Swift Package Manager.
 
 To distinguish between SDKs, the following short terms will be used in this document:
 
@@ -47,37 +47,7 @@ let package = Package(
 ## CocoaPods
 
 <!-- begin box warning -->
-Be aware that CocoaPods will no longer accept updates [by the end of 2026](https://blog.cocoapods.org/CocoaPods-Specs-Repo/). You should migrate your project to Swift Package Manager.
-<!-- end -->
-
-[CocoaPods](http://cocoapods.org) is a dependency manager for Cocoa projects. You can install it with the following command:
-
-```bash
-$ gem install cocoapods
-```
-
-To integrate the PowerAuth library into your Xcode project using CocoaPods, specify it in your `Podfile`:
-
-```ruby
-target 'YourAppTarget' do
-  platform :ios, '15.0'
-  pod 'PowerAuth2'
-end
-
-target 'YourWatchAppTarget' do
-  platform :watchos, '9.0'
-  pod 'PowerAuth2ForWatch'
-end
-```
-
-Then, run the following command:
-
-```bash
-$ pod install
-```
-
-<!-- begin box info -->
-Check [troubleshooting section](Troubleshooting.md#cocoapods-integration-fails) of this document when `pod update` or `pod install` doesn't work.
+CocoaPods integration is no longer available due to the fact that the project is in maintenance mode. Please migrate to Swift Package Manager.
 <!-- end -->
 
 ## Read Next

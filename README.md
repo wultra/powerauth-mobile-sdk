@@ -8,7 +8,6 @@
 [![GitHub Release](https://img.shields.io/github/v/release/wultra/powerauth-mobile-sdk)](https://github.com/wultra/powerauth-mobile-sdk/releases)
 ![Release Date](https://img.shields.io/github/release-date/wultra/powerauth-mobile-sdk)
 ![SPM](https://img.shields.io/badge/Swift_Package_Manager-%F0%9F%91%8D-F4412B)
-[![CocoaPods](https://img.shields.io/badge/CocoaPods-%F0%9F%91%8D-fb0006)](https://cocoapods.org/pods/PowerAuth2)
 [![License](https://img.shields.io/github/license/wultra/powerauth-mobile-sdk)](LICENSE)
 
 Add bank-grade mobile security to your iOS, tvOS, watchOS and Android apps with the PowerAuth Mobile SDK. It is the client-side part of Wultra's [Mobile-First Authentication](https://www.wultra.com/products/mobile-first-authentication) and the [PowerAuth](https://www.wultra.com/product/powerauth-mobile-security-suite) platform. It takes care of the demanding network and cryptographic processes behind secure device activation, request signing and strong customer authentication, so you can ship a secure, frictionless user experience faster, with no need to build your own security layer.

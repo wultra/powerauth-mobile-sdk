@@ -92,7 +92,6 @@ Be aware that all properties in the `PowerAuthUserInfo` and `PowerAuthUserAddres
 
 It is sometimes useful to switch PowerAuth SDK to a DEBUG build configuration to get more logs from the library:
 
-- **CocoaPods:** A majority of the SDK is distributed as source codes, so it will match your application's build configuration. Only low-level C++ codes and several wrapper classes on top of those are precompiled into a static library.
 - **Manual installation:** Xcode matches build configuration across all nested projects, so you usually don't need to care about the configuration switching.
 
 The DEBUG build is usually helpful during application development, but on the other hand, it's highly unwanted in production applications. For this purpose, the `PowerAuthSystem.isInDebug()` method provides information on whether the PowerAuth library was compiled in DEBUG configuration. It is a good practice to check this flag and crash the process when the production application is linked against the DEBUG PowerAuth:

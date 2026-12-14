@@ -34,6 +34,8 @@ public:
     {
         CC7_REGISTER_TEST_METHOD(test_ResetStateWithV3ActivationOnV4Config)
         CC7_REGISTER_TEST_METHOD(test_ResetStateWithMatchingV3Config)
+        CC7_REGISTER_TEST_METHOD(test_UnfinishedCreateActivationRemovesPendingActivation)
+        CC7_REGISTER_TEST_METHOD(test_UnfinishedCreateActivationKeepsLoadedActivation)
     }
     
     /// Create serialized session state containing a valid V3 activation. The activation
@@ -112,6 +114,70 @@ public:
         session->resetState();
         ccstAssertFalse(session->hasValidActivationData());
         ccstAssertTrue(session->canCreateActivation());
+    }
+    
+    /// Create the request for a new activation. The request is not sent anywhere.
+    RequestPtr createActivationRequest(Session& session)
+    {
+        auto request = session.createActivation(cc7::json::JsonValue::object(), cc7::json::JsonValue::object());
+        ccstAssertTrue(session.hasPendingCreateActivation());
+        return request;
+    }
+    
+    /// End the unfinished request, either by cancel or by failure.
+    void endRequest(const RequestPtr& request, bool cancel)
+    {
+        if (cancel) {
+            request->cancel();
+        } else {
+            request->setFailed(nullptr);
+        }
+        ccstAssertTrue(request->isDone());
+    }
+    
+    void test_UnfinishedCreateActivationRemovesPendingActivation()
+    {
+        for (auto algorithm : { PowerAuthSpec::LEGACY_P256, PowerAuthSpec::EC_P384_ML_L3 }) {
+            for (bool cancel : { true, false }) {
+                ConfigurationGenerator generator(algorithm);
+                auto session = Session::createInstance(generator.configuration);
+                auto request = createActivationRequest(*session);
+                
+                // The pending activation must be removed, so the application can start a new one.
+                endRequest(request, cancel);
+                ccstAssertFalse(session->hasPendingCreateActivation());
+                ccstAssertFalse(session->hasValidActivationData());
+                ccstAssertTrue(session->canCreateActivation());
+            }
+        }
+    }
+    
+    void test_UnfinishedCreateActivationKeepsLoadedActivation()
+    {
+        // The first algorithm uses the V3 activation service for the request, the second one uses V4.
+        for (auto algorithm : { PowerAuthSpec::LEGACY_P256, PowerAuthSpec::EC_P384_ML_L3 }) {
+            for (bool cancel : { true, false }) {
+                ConfigurationGenerator generator(algorithm);
+                auto serialized_state = createSerializedV3ActivationState(generator);
+                auto session = Session::createInstance(generator.configuration);
+                auto request = createActivationRequest(*session);
+                
+                // Simulate an activation persisted by another application that shares the activation
+                // data. The session loads the shared state while its own request is not finished yet.
+                session->loadState(serialized_state);
+                ccstAssertFalse(session->hasPendingCreateActivation());
+                ccstAssertTrue(session->hasValidActivationData());
+                auto activation_id = session->activationId();
+                
+                // The request must not remove the activation that it didn't create.
+                endRequest(request, cancel);
+                ccstAssertTrue(session->hasValidActivationData());
+                ccstAssertEqual(activation_id, session->activationId());
+                
+                // The saved state must be the same, so nothing is removed from the shared storage.
+                ccstAssertEqual(serialized_state, session->saveState());
+            }
+        }
     }
 };
 

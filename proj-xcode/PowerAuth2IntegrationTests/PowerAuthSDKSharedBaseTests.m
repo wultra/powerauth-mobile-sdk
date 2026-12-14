@@ -17,6 +17,76 @@
 #import "PowerAuthSDKSharedBaseTests.h"
 #import <UIKit/UIApplication.h>
 
+/// Ways how the request kept in flight by `PA2TestRequestGate` ends.
+typedef NS_ENUM(NSInteger, PA2TestRequestEnd) {
+    /// The application cancels the task.
+    PA2TestRequestEnd_Cancel,
+    /// The response from the server is received.
+    PA2TestRequestEnd_Response,
+    /// The request fails on a network error.
+    PA2TestRequestEnd_NetworkError
+};
+
+/// The request interceptor that holds the next request to the given endpoint until it's released.
+/// The test uses it to keep the request of one application in flight.
+@interface PA2TestRequestGate : NSObject<PowerAuthHttpRequestInterceptor>
+/// Hold the next request with the path that ends with the given suffix. The block is called
+/// from a background thread once the request is held.
+- (void) holdNextRequestTo:(NSString*)pathSuffix whenHeld:(void(^)(void))block;
+/// Let the held request continue.
+- (void) releaseRequest;
+@end
+
+@implementation PA2TestRequestGate
+{
+    NSLock * _lock;
+    NSString * _pathSuffix;
+    void (^_whenHeld)(void);
+    dispatch_semaphore_t _released;
+}
+
+- (instancetype) init
+{
+    self = [super init];
+    if (self) {
+        _lock = [[NSLock alloc] init];
+        _released = dispatch_semaphore_create(0);
+    }
+    return self;
+}
+
+- (void) holdNextRequestTo:(NSString*)pathSuffix whenHeld:(void(^)(void))block
+{
+    [_lock lock];
+    _pathSuffix = pathSuffix;
+    _whenHeld = block;
+    [_lock unlock];
+}
+
+- (void) releaseRequest
+{
+    dispatch_semaphore_signal(_released);
+}
+
+- (void) processRequest:(NSMutableURLRequest*)request
+{
+    [_lock lock];
+    void (^whenHeld)(void) = nil;
+    if (_pathSuffix && [request.URL.path hasSuffix:_pathSuffix]) {
+        whenHeld = _whenHeld;
+        _pathSuffix = nil;
+        _whenHeld = nil;
+    }
+    [_lock unlock];
+    if (whenHeld) {
+        whenHeld();
+        // The timeout only prevents the test run from getting stuck.
+        dispatch_semaphore_wait(_released, dispatch_time(DISPATCH_TIME_NOW, 60 * NSEC_PER_SEC));
+    }
+}
+
+@end
+
 @implementation PowerAuthSDKSharedBaseTests
 {
     PowerAuthSdkTestHelper * _altHelper;
@@ -31,6 +101,9 @@
     NSOperationQueue * _app2Queue;
     
     AsyncHelper * _waitForQueuesTask;
+    
+    /// Holds requests of the first application, see `PA2TestRequestGate`.
+    PA2TestRequestGate * _requestGate;
 }
 
 - (void) setUp
@@ -79,6 +152,11 @@
     
     PowerAuthSharingConfiguration * sharingConfig = [[PowerAuthSharingConfiguration alloc] initWithAppGroup:_appGroupId appIdentifier:_app1 keychainAccessGroup:_keychainAccessGroup];
     (*configuration).sharingConfiguration = sharingConfig;
+    
+    if ([testName hasPrefix:@"testUnfinishedCreateRequest"]) {
+        _requestGate = [[PA2TestRequestGate alloc] init];
+        (*clientConfiguration).requestInterceptors = @[ _requestGate ];
+    }
     
     [super prepareConfigs:configuration
           biometricConfig:biometricConfiguration
@@ -451,6 +529,134 @@
     XCTAssertEqual(PowerAuthErrorCode_InvalidActivationState, [self persistActivation:self.sdk credentials:credentials].powerAuthErrorCode);
     XCTAssertNil(self.sdk.externalPendingOperation);
     XCTAssertNil(_altSdk.externalPendingOperation);
+    
+    // The activation abandoned by the first application is not removed by the helpers.
+    [self.helper.testServerApi removeActivation:activationData1.activationId];
+}
+
+- (void) testUnfinishedCreateRequest_CancelledAfterActivationInAnotherApp
+{
+    [self runUnfinishedCreateRequestTest:PA2TestRequestEnd_Cancel];
+}
+
+- (void) testUnfinishedCreateRequest_ResponseAfterActivationInAnotherApp
+{
+    [self runUnfinishedCreateRequestTest:PA2TestRequestEnd_Response];
+}
+
+- (void) testUnfinishedCreateRequest_NetworkErrorAfterActivationInAnotherApp
+{
+    if (!self.isRequestFailureSimulatorAvailable) {
+        NSLog(@"Test requires the request failure simulator");
+        return;
+    }
+    [self runUnfinishedCreateRequestTest:PA2TestRequestEnd_NetworkError];
+}
+
+/// The first application enters the background while its request for a new activation is still in flight.
+/// The second application then creates and persists its own activation. The request of the first
+/// application must not remove that activation, whatever way it ends.
+- (void) runUnfinishedCreateRequestTest:(PA2TestRequestEnd)requestEnd
+{
+    if (![self prepareAltSdk]) {
+        XCTFail(@"Failed to initialize SDK objects");
+        return;
+    }
+    XCTAssertNotNil(_requestGate);
+    [self enterForeground];
+    [self addTeardownBlock:^{
+        [_requestGate releaseRequest];
+        [self enterForeground];
+    }];
+    
+    PATSInitActivationResponse * activationData1 = [self.helper prepareActivation:YES activationOtp:nil];
+    PATSInitActivationResponse * activationData2 = [self.helper prepareActivation:YES activationOtp:nil];
+    XCTAssertNotNil(activationData1);
+    XCTAssertNotNil(activationData2);
+    if (!activationData1 || !activationData2) return;
+    PowerAuthAuthentication * credentials = [self.helper createPersistAuthenticationWithFlags:0];
+    
+    // Start the activation in the first application and keep its request in flight.
+    __block id<PowerAuthOperationTask> task = nil;
+    __block BOOL callbackCalled = NO;
+    __block void (^createCallback)(id) = nil;
+    [AsyncHelper synchronizeAsynchronousBlock:^(AsyncHelper * waiting) {
+        [_requestGate holdNextRequestTo:@"/activation/create" whenHeld:^{
+            [waiting reportCompletion:@YES];
+        }];
+        PowerAuthActivation * activation = [PowerAuthActivation activationWithActivationCode:[activationData1 activationCodeWithSignature] name:nil error:nil];
+        task = [self.sdk createActivation:activation callback:^(PowerAuthActivationResult * result, NSError * error) {
+            callbackCalled = YES;
+            if (createCallback) {
+                createCallback(result ?: error);
+            }
+        }];
+        XCTAssertNotNil(task);
+    }];
+    XCTAssertTrue([self.sdk hasPendingActivation]);
+    
+    // The application in the background doesn't block other applications, so the second one
+    // creates and persists its activation.
+    [self enterBackground];
+    [self enterForeground];
+    PowerAuthActivationResult * activationResult2 = [self createActivation:activationData2 sdk:_altSdk];
+    XCTAssertTrue([activationResult2 isKindOfClass:[PowerAuthActivationResult class]]);
+    XCTAssertNil([self persistActivation:_altSdk credentials:credentials]);
+    XCTAssertTrue([_altSdk hasValidActivation]);
+    XCTAssertFalse(callbackCalled);
+    
+    // Now end the request of the first application. The first application did not use the SDK
+    // since the second one persisted its activation, so it loads the shared state at this point.
+    if (requestEnd == PA2TestRequestEnd_Cancel) {
+        [task cancel];
+        [_requestGate releaseRequest];
+        // If the task is the operation of the request, then the request is cancelled
+        // when the operation finishes. Otherwise it's already cancelled.
+        if ([task isKindOfClass:[NSOperation class]]) {
+            [(NSOperation*)task waitUntilFinished];
+        }
+        XCTAssertFalse(callbackCalled);
+    } else {
+        id result = [AsyncHelper synchronizeAsynchronousBlock:^(AsyncHelper * waiting) {
+            createCallback = ^(id result) {
+                [waiting reportCompletion:result];
+            };
+            if (requestEnd == PA2TestRequestEnd_NetworkError) {
+                [self simulateNetworkErrorOnReceive:@"/activation/create"];
+            }
+            [_requestGate releaseRequest];
+        }];
+        // The activation of the first application is gone, so its request cannot succeed.
+        XCTAssertTrue([result isKindOfClass:[NSError class]]);
+        if (requestEnd == PA2TestRequestEnd_NetworkError) {
+            XCTAssertEqual(PowerAuthErrorCode_NetworkError, [result powerAuthErrorCode]);
+        } else {
+            XCTAssertNotEqual(PowerAuthErrorCode_NetworkError, [result powerAuthErrorCode]);
+        }
+    }
+    
+    // Both applications must have the activation persisted by the second one. The first application
+    // is asked first, because it would save its state at the end of this call.
+    XCTAssertTrue([self.sdk hasValidActivation]);
+    XCTAssertFalse([self.sdk hasPendingActivation]);
+    XCTAssertTrue([_altSdk hasValidActivation]);
+    XCTAssertEqualObjects(activationData2.activationId, self.sdk.activationIdentifier);
+    XCTAssertEqualObjects(activationData2.activationId, _altSdk.activationIdentifier);
+    XCTAssertNil(self.sdk.externalPendingOperation);
+    XCTAssertNil(_altSdk.externalPendingOperation);
+    
+    // The activation must still work with the server in both applications.
+    if (!self.helper.testServerConfig.isServerAutoCommit) {
+        [self.helper.testServerApi commitActivation:activationData2.activationId];
+    }
+    for (PowerAuthSDK * sdk in @[ _altSdk, self.sdk ]) {
+        PowerAuthActivationStatus * status = [AsyncHelper synchronizeAsynchronousBlock:^(AsyncHelper * waiting) {
+            [sdk getActivationStatusWithCallback:^(PowerAuthActivationStatus * status, NSError * error) {
+                [waiting reportCompletion:status];
+            }];
+        }];
+        XCTAssertEqual(PowerAuthActivationState_Active, status.state);
+    }
     
     // The activation abandoned by the first application is not removed by the helpers.
     [self.helper.testServerApi removeActivation:activationData1.activationId];

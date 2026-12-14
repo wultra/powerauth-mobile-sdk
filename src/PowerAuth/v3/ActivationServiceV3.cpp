@@ -69,7 +69,12 @@ RequestPtr ActivationServiceV3::createActivation(cc7::json::JsonValue L1_data, c
             return self->processResponseActivationData(*context, body);
         })
         .withCancelCallback([self]() {
-            self->resetState();
+            // The request is created only if there's no activation. If the session contains one now, then
+            // it's not the activation started by this request, for example it was persisted by another
+            // application that shares the activation data. Such an activation must be kept.
+            if (!self->_session_data->hasPersistentData()) {
+                self->resetState();
+            }
         })
         .build();
 }

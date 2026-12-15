@@ -94,6 +94,51 @@ Be aware that all properties in the `UserInfo` and `UserAddress` objects are opt
 <!-- end -->
 
 
+## Secure Storage
+
+Use `KeychainFactory` to get a `Keychain` for small pieces of sensitive app data, such as the ID of the last account the user selected or a refresh token issued by your backend. You don't need a PowerAuth activation.
+
+The encrypted keychain uses AES-256-GCM to encrypt values before storing them in private `SharedPreferences`. Android Keystore holds the encryption key, not the values. Key names are not encrypted, so don't put sensitive data in them.
+
+Choose an identifier that doesn't match any of the [SDK's keychains](Configuration.md#keychain-configuration) or other `SharedPreferences` files. Removing an activation does not clear your keychain, so delete user-specific values when the user signs out.
+
+The last argument to `getKeychain` sets the **minimum** protection level. The SDK tries to use the strongest protection available on the device under the current configuration.
+
+<!-- begin box info -->
+For most applications, we recommend `KeychainProtection.SOFTWARE` as the minimum. The SDK still uses a hardware-backed key when available but accepts a software-backed key otherwise.
+
+If your application requires a hardware-backed key, use `KeychainProtection.HARDWARE` and leave StrongBox disabled (the default). A Trusted Execution Environment (TEE) is sufficient. We don't recommend `KeychainProtection.NONE` for sensitive app data because it allows unencrypted storage.
+<!-- end -->
+
+If the device cannot meet the minimum, `getKeychain` throws `PowerAuthErrorException` with `INSUFFICIENT_KEYCHAIN_PROTECTION`. Both `SOFTWARE` and `HARDWARE` require Android Keystore to pass the SDK's encryption check.
+
+With `NONE`, this check cannot prevent the SDK from moving previously encrypted values to unencrypted storage if encryption becomes unavailable. Migration happens before `getKeychain` returns and may clear the keychain if it fails.
+
+```kotlin
+val keychain = try {
+    KeychainFactory.getKeychain(context, "com.example.app.secrets", KeychainProtection.SOFTWARE)
+} catch (e: PowerAuthErrorException) {
+    // Inform the user that the device cannot provide the required protection.
+    return
+}
+if (!keychain.isEncrypted) {
+    // Report that encrypted storage is unavailable.
+    return
+}
+
+val key = "selectedAccount"
+keychain.putString("account-1", key)
+val accountId = keychain.getString(key)
+keychain.putString("account-2", key) // Replaces the existing value.
+keychain.remove(key)
+```
+
+`putString` takes the value first and the key second. `getString` returns `null` if the value is missing or cannot be decrypted. Be prepared to fetch or recreate the value in either case.
+
+Consider excluding the keychain's `SharedPreferences` file (`shared_prefs/com.example.app.secrets.xml` in this example) from Android Auto Backup. Restoring the file after reinstalling the app on the same device or moving to a new device does not restore the Android Keystore key needed to decrypt it.
+
+For details on protection levels and StrongBox, see [Activation Data Protection](Configuration.md#activation-data-protection).
+
 ## Debug Build Detection
 
 It is sometimes useful to switch PowerAuth SDK to a DEBUG build configuration to get more logs from the library. The DEBUG build is usually helpful during application development, but on the other hand, it's highly unwanted in production applications. For this purpose, the `PowerAuthSDK.hasDebugFeatures()` method provides information on whether the PowerAuth JNI library was compiled in the DEBUG configuration. It is a good practice to check this flag and crash the process when the production application is linked against the DEBUG PowerAuth:

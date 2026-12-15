@@ -88,6 +88,47 @@ If the `address` is provided, then `PowerAuthUserAddress` contains the following
 Be aware that all properties in the `PowerAuthUserInfo` and `PowerAuthUserAddress` objects are optional and the availability of information depends on actual implementation on the server.
 <!-- end -->
 
+## Secure Storage
+
+Use `PowerAuthKeychain` to store small pieces of sensitive app data, such as the ID of the last account the user selected or a refresh token issued by your backend. You don't need a PowerAuth activation.
+
+`PowerAuthKeychain` stores `Data` as generic password items in the iOS Keychain. iOS handles encryption. The SDK uses `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, so items don't migrate to another device. Once the user unlocks the device after a restart, your app can read items with the default access setting even when the device locks again.
+
+Choose a service identifier separate from the [SDK's keychains](Configuration.md#keychain-configuration). Removing an activation does not clear your keychain, so delete user-specific values when the user signs out.
+
+Keychain items can survive app reinstallation. If your app should start with an empty keychain, use a `UserDefaults` flag to detect the first launch after installation. On that launch only, call `keychain.deleteAllData()` on your app's keychain instance.
+
+```swift
+let keychain = PowerAuthKeychain(identifier: "com.example.app.secrets")
+let key = "selectedAccount"
+
+let addResult = keychain.addValue(Data("account-1".utf8), forKey: key)
+var status: OSStatus = 0
+let data = keychain.data(forKey: key, status: &status)
+let accountID = data.flatMap { String(data: $0, encoding: .utf8) }
+let updateResult = keychain.updateValue(Data("account-2".utf8), forKey: key)
+let deleted = keychain.deleteData(forKey: key)
+```
+
+Check for `.ok` after each write. `addValue` returns `.duplicate` if the key already exists, and `updateValue` returns `.notFound` if it doesn't. If a read returns `nil`, check `status` to distinguish a missing item (`errSecItemNotFound`) from other errors.
+
+To control access to an item, pass a `PowerAuthKeychainItemAccess` option to `addValue(_:forKey:access:)`:
+
+- `.none` (default) requires no additional authentication.
+- `.currentBiometricSet` requires biometric authentication and invalidates the item when the enrolled biometrics change.
+- `.anyBiometricSet` accepts any enrolled biometric, including one added later.
+- `.anyBiometricSetOrDevicePasscode` accepts either an enrolled biometric or the device passcode when reading the item.
+
+For every option except `.none`, biometrics must be enrolled and available when you **add** the item. Otherwise, `addValue` returns `.biometryNotAvailable`, even if you selected `.anyBiometricSetOrDevicePasscode`.
+
+Read all items that require authentication off the main thread. Both `data(forKey:status:)` and `data(forKey:status:authentication:)` block while the authentication prompt is displayed. To customize the prompt, pass `PowerAuthKeychainAuthentication(prompt: "Access your account")` to the latter method.
+
+Use `updateValue` only for items with `.none` access. To replace an item that requires authentication, delete it and add it again with the required access option.
+
+<!-- begin box info -->
+Test access restrictions on a physical device. In Simulator running iOS 13 or later, `addValue` still checks biometric enrollment and availability for options other than `.none`, but the SDK skips both the Keychain accessibility setting and biometric access controls.
+<!-- end -->
+
 ## Debug Build Detection
 
 It is sometimes useful to switch PowerAuth SDK to a DEBUG build configuration to get more logs from the library:

@@ -110,9 +110,11 @@ For most applications, we recommend `KeychainProtection.SOFTWARE` as the minimum
 If your application requires a hardware-backed key, use `KeychainProtection.HARDWARE` and leave StrongBox disabled (the default). A Trusted Execution Environment (TEE) is sufficient. We don't recommend `KeychainProtection.NONE` for sensitive app data because it allows unencrypted storage.
 <!-- end -->
 
-If the device cannot meet the minimum, `getKeychain` throws `PowerAuthErrorException` with `INSUFFICIENT_KEYCHAIN_PROTECTION`. Both `SOFTWARE` and `HARDWARE` require Android Keystore to pass the SDK's encryption check.
+`getKeychain` throws `PowerAuthErrorException` with `INSUFFICIENT_KEYCHAIN_PROTECTION` if the device cannot meet the minimum. Both `SOFTWARE` and `HARDWARE` require Android Keystore to pass the SDK's encryption check.
 
-With `NONE`, this check cannot prevent the SDK from moving previously encrypted values to unencrypted storage if encryption becomes unavailable. Migration happens before `getKeychain` returns and may clear the keychain if it fails.
+The minimum applies to the device's capabilities, not the returned keychain. If initialization or migration fails, the SDK can still return an unencrypted keychain. **Always check `isEncrypted` before storing sensitive data**, even with `SOFTWARE` or `HARDWARE`.
+
+With `NONE`, checking `isEncrypted` cannot prevent the SDK from moving previously encrypted values to unencrypted storage if encryption becomes unavailable. Migration happens before `getKeychain` returns and may clear the keychain if it fails.
 
 ```kotlin
 val keychain = try {
@@ -129,11 +131,17 @@ if (!keychain.isEncrypted) {
 val key = "selectedAccount"
 keychain.putString("account-1", key)
 val accountId = keychain.getString(key)
-keychain.putString("account-2", key) // Replaces the existing value.
+keychain.putString("account-2", key)
+if (keychain.getString(key) != "account-2") {
+    // Report the failed update and offer to retry.
+    return
+}
 keychain.remove(key)
 ```
 
-`putString` takes the value first and the key second. `getString` returns `null` if the value is missing or cannot be decrypted. Be prepared to fetch or recreate the value in either case.
+`putString` takes the value first and the key second. It returns no success status. If the encryption key is unavailable or encryption fails, the previous value remains unchanged. `getString` returns `null` if the value is missing or cannot be decrypted.
+
+For important writes, read the value back and compare it with the expected value. This checks the current value, not whether `SharedPreferences` has finished writing it to disk. For example, if you cannot retrieve a rotated refresh token, retry the write while you still have the new token or ask the user to sign in again. Don't assume the old token is still valid.
 
 Consider excluding the keychain's `SharedPreferences` file (`shared_prefs/com.example.app.secrets.xml` in this example) from Android Auto Backup. Restoring the file after reinstalling the app on the same device or moving to a new device does not restore the Android Keystore key needed to decrypt it.
 

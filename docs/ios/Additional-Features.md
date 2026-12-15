@@ -112,6 +112,8 @@ let deleted = keychain.deleteData(forKey: key)
 
 Check for `.ok` after each write. `addValue` returns `.duplicate` if the key already exists, and `updateValue` returns `.notFound` if it doesn't. If a read returns `nil`, check `status` to distinguish a missing item (`errSecItemNotFound`) from other errors.
 
+To use Face ID, add `NSFaceIDUsageDescription` to your app's `Info.plist` and explain why the app requests Face ID access.
+
 To control access to an item, pass a `PowerAuthKeychainItemAccess` option to `addValue(_:forKey:access:)`:
 
 - `.none` (default) requires no additional authentication.
@@ -123,7 +125,7 @@ For every option except `.none`, biometrics must be enrolled and available when 
 
 Read all items that require authentication off the main thread. Both `data(forKey:status:)` and `data(forKey:status:authentication:)` block while the authentication prompt is displayed. To customize the prompt, pass `PowerAuthKeychainAuthentication(prompt: "Access your account")` to the latter method.
 
-Use `updateValue` only for items with `.none` access. To replace an item that requires authentication, delete it and add it again with the required access option.
+Use `updateValue` only for items with `.none` access. To replace a protected item under the same key, delete it and add it again with the same access restrictions. The new write can fail, so keep a verified recovery copy with the same protection until both operations succeed.
 
 <!-- begin box info -->
 Test access restrictions on a physical device. In Simulator running iOS 13 or later, `addValue` still checks biometric enrollment and availability for options other than `.none`, but the SDK skips both the Keychain accessibility setting and biometric access controls.
